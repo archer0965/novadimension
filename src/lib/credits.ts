@@ -10,6 +10,10 @@ import {
   getPaymentFulfill,
   savePaymentFulfill,
 } from "@/lib/payment-fulfill-store";
+import {
+  isPlatformAdminEmail,
+  PLATFORM_ADMIN_SUBSCRIPTION_ENDS_AT,
+} from "@/lib/platform-admin";
 
 export type CreditAccount = {
   id: string;
@@ -65,13 +69,61 @@ export function normalizeAccountId(raw: string): string {
   return id;
 }
 
+async function applyPlatformAdminEntitlement(
+  account: CreditAccount,
+): Promise<CreditAccount> {
+  const uuid = account.id.replace(/^novaos_/i, "");
+  if (!UUID_RE.test(uuid)) return account;
+
+  const base = (
+    process.env.NOVAOS_API_URL ||
+    process.env.NEXT_PUBLIC_NOVAOS_URL ||
+    ""
+  ).replace(/\/$/, "");
+  const key = process.env.NOVAOS_API_KEY || "";
+  if (!base || !key) return account;
+
+  try {
+    const res = await fetch(
+      `${base}/api/subscription?userId=${encodeURIComponent(uuid)}`,
+      {
+        headers: {
+          Authorization: `Bearer ${key}`,
+          Accept: "application/json",
+        },
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) return account;
+    const data = (await res.json()) as {
+      isAdmin?: boolean;
+      fullAccess?: boolean;
+      email?: string | null;
+    };
+    if (
+      data.isAdmin ||
+      data.fullAccess ||
+      isPlatformAdminEmail(data.email)
+    ) {
+      return {
+        ...account,
+        subscriptionEndsAt: PLATFORM_ADMIN_SUBSCRIPTION_ENDS_AT,
+        credits: Math.max(account.credits, 9999),
+      };
+    }
+  } catch {
+    /* hub lookup optional */
+  }
+  return account;
+}
+
 export async function getAccount(rawId: string): Promise<CreditAccount> {
   const id = normalizeAccountId(rawId);
   const token = blobToken();
 
   if (!token) {
     // Without blob persistence, guests stay at 0; authed still need welcome API
-    return emptyAccount(id, 0);
+    return applyPlatformAdminEntitlement(emptyAccount(id, 0));
   }
 
   try {
@@ -82,19 +134,19 @@ export async function getAccount(rawId: string): Promise<CreditAccount> {
     });
     const hit = blobs[0];
     if (!hit) {
-      return emptyAccount(id, 0);
+      return applyPlatformAdminEntitlement(emptyAccount(id, 0));
     }
     const res = await fetch(hit.url);
     if (!res.ok) throw new Error("fetch failed");
     const parsed = (await res.json()) as CreditAccount;
-    return {
+    return applyPlatformAdminEntitlement({
       ...parsed,
       id,
       credits: Math.max(0, Number(parsed.credits) || 0),
       welcomeGranted: Boolean(parsed.welcomeGranted),
-    };
+    });
   } catch {
-    return emptyAccount(id, 0);
+    return applyPlatformAdminEntitlement(emptyAccount(id, 0));
   }
 }
 
