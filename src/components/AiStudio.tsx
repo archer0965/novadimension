@@ -65,7 +65,7 @@ function mapErrorMessage(status: number, data: GenerateResult): string {
     return "圖片過大，請壓縮至 8MB 以下再上傳";
   }
   if (data.code === "NO_FAL_KEY") {
-    return data.error || "伺服器尚未設定 FAL_KEY，暫時無法真實生成";
+    return data.error || "AI 生成服務暫時無法使用，請稍後再試";
   }
   if (data.code === "FAL_TIMEOUT" || status === 504) {
     return "AI 生成逾時，請稍後再試一次";
@@ -269,8 +269,7 @@ export default function AiStudio() {
               上傳照片，選擇風格，立刻產出擬真預覽圖
             </h2>
             <p className="mt-4 text-base leading-7 text-ink-muted md:text-lg">
-              串接 fal.ai
-              結構保留生成：動線／採光分析 + AI
+              AI 結構保留生成：動線／採光分析 + AI
               擬真預覽圖。登入贈 1 次 Credit；訪客需登入或購買後才能生成。
             </p>
           </div>
