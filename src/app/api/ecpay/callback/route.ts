@@ -24,7 +24,7 @@ export async function GET() {
   return NextResponse.json({
     ok: false,
     message:
-      "付費 Credit 僅在付款成功回調後入帳。請使用主站 /api/checkout/callback，並由 hub 以共享密鑰呼叫本站 /api/credits/fulfill。前端 ?paid=1 不會加點。",
+      "Credit／訂閱於付款成功後自動入帳。",
     fulfill: "/api/credits/fulfill",
     hubCallback: "https://paycheck.com.de/api/checkout/callback",
   });

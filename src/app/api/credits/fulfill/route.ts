@@ -167,7 +167,7 @@ export async function GET() {
     {
       ok: false,
       error:
-        "付費 Credit 僅能透過付款成功回調 POST /api/credits/fulfill 入帳；前端 ?paid=1 不會加點。",
+        "Credit／訂閱於付款成功後自動入帳。",
       code: "METHOD_NOT_ALLOWED",
     },
     { status: 405 },

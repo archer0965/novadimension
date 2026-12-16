@@ -275,7 +275,7 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             error:
-              "未設定 FAL_KEY。請在 Vercel／.env 加入 fal.ai API Key 後再試。",
+              "AI 生成服務暫時無法使用，請稍後再試。",
             code: "NO_FAL_KEY",
           },
           { status: 503 },
@@ -285,7 +285,7 @@ export async function POST(request: Request) {
       outputUrl = MOCK_OUTPUT;
       previewMode = true;
       message =
-        "未設定 FAL_KEY，已使用示範圖（mock）。請在環境變數設定 FAL_KEY 以啟用真實 AI 生成。";
+        "目前為示範預覽。正式 AI 生成稍後即可使用。";
     } else {
       try {
         // No credit consume before this call — failure / timeout returns without charging
